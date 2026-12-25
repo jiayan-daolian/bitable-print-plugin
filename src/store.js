@@ -60,11 +60,16 @@ export function expenseTemplate() {
   const serialF = matchField(['申请编号', '审批编号', '单据编号', '编号'], used)
   const item = pick(['报销事由', '费用明细', '明细', '报销内容', '用途', '事由', '费用说明', '说明', '摘要'])
   const amount = pick(['报销金额', '金额', '费用汇总', '汇总金额', '总额', '合计'])
-  const direct = pick(['票据直链', '票据链接', '附件直链', '直链'])
+  // 直链必须是文本字段：排除日期型的「直链刷新时间」和 Url 型的「附件」
+  // （matchField 的反向包含会让「附件直链」这个别名误命中名为「附件」的字段）
+  const directF = matchField(['票据直链', '票据链接', '附件直链', '直链'], used, [FieldType.Text])
+  const direct = directF && (used.push(directF.id), directF)
   const payer = pick(['领款人', '收款人', '报销人'])
+  // 附件优先真正的附件字段，否则退回 Url 型字段（如「附件」Url 列），避免抢到「票据直链」
   const att =
     matchField(['附件', '票据', '凭证', '图片', '上传', '发票'], used, [FieldType.Attachment]) ||
-    pick(['附件', '票据', '凭证', '图片', '上传', '发票'])
+    matchField(['附件', '凭证', '图片', '上传', '发票'], used, [FieldType.Url]) ||
+    pick(['附件', '凭证', '图片', '上传', '发票'])
 
   const t = {
     id: uid(),
